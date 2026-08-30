@@ -1,0 +1,66 @@
+name: CodexBar v0.56.1 arm64 audit build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Check out exact release source
+        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        with:
+          ref: v0.56.1
+          fetch-depth: 1
+
+      - name: Select Xcode 26.3 or 26.2
+        shell: bash
+        run: |
+          set -euo pipefail
+          for candidate in /Applications/Xcode_26.3.app /Applications/Xcode_26.2.app; do
+            if [[ -d "$candidate" ]]; then
+              sudo xcode-select -s "${candidate}/Contents/Developer"
+              echo "DEVELOPER_DIR=${candidate}/Contents/Developer" >> "$GITHUB_ENV"
+              break
+            fi
+          done
+          [[ "$(/usr/bin/xcodebuild -version)" == Xcode\ 26.* ]]
+          /usr/bin/xcodebuild -version
+
+      - name: Build CodexBar arm64
+        shell: bash
+        run: |
+          set -euo pipefail
+          swift --version
+          swift package resolve
+          swift build -c release --product CodexBar --arch arm64
+          bin="$(swift build -c release --product CodexBar --arch arm64 --show-bin-path)/CodexBar"
+          install -m 0755 "$bin" CodexBar-v0.56.1-arm64
+          codesign --remove-signature CodexBar-v0.56.1-arm64 || true
+          shasum -a 256 CodexBar-v0.56.1-arm64 > CodexBar-v0.56.1-arm64.sha256
+
+      - name: Record build metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            printf 'source_commit='; git rev-parse HEAD
+            /usr/bin/xcodebuild -version | tr '\n' ' '; printf '\n'
+            swift --version
+            uname -a
+            file CodexBar-v0.56.1-arm64
+            otool -L CodexBar-v0.56.1-arm64
+          } > CodexBar-v0.56.1-arm64.build-info
+
+      - name: Upload audit artifact
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: codexbar-v0.56.1-arm64-audit-build
+          if-no-files-found: error
+          path: |
+            CodexBar-v0.56.1-arm64
+            CodexBar-v0.56.1-arm64.sha256
+            CodexBar-v0.56.1-arm64.build-info
