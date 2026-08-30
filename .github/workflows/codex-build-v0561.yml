@@ -1,4 +1,4 @@
-name: CodexBar v0.56.1 arm64 audit build
+name: CodexBar v0.56.1 arm64 audit build (Xcode 27)
 
 on:
   workflow_dispatch:
@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - name: Check out exact release source
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -20,9 +20,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          candidate=/Applications/Xcode-beta.app
-          [[ -d "$candidate" ]]
-          sudo xcode-select -s "${candidate}/Contents/Developer"
+          candidate="$(find /Applications -maxdepth 1 -type d -name 'Xcode_27*.app' -print | sort | head -n 1)"
+          [[ -n "$candidate" && -d "$candidate" ]]
           echo "DEVELOPER_DIR=${candidate}/Contents/Developer" >> "$GITHUB_ENV"
           /usr/bin/xcodebuild -version
           swift --version
