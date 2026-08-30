@@ -40,6 +40,7 @@ jobs:
           bin="$(swift build -c release --product CodexBar --arch arm64 --show-bin-path)/CodexBar"
           install -m 0755 "$bin" CodexBar-v0.56.1-arm64
           codesign --remove-signature CodexBar-v0.56.1-arm64 || true
+          xcrun strip -x CodexBar-v0.56.1-arm64
           shasum -a 256 CodexBar-v0.56.1-arm64 > CodexBar-v0.56.1-arm64.sha256
 
       - name: Record build metadata
