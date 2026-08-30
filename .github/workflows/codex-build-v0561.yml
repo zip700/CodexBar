@@ -27,9 +27,9 @@ jobs:
           echo "DEVELOPER_DIR=${DEVELOPER_DIR}" >> "$GITHUB_ENV"
           /usr/bin/xcodebuild -version
           swift --version
-          xcrun --show-sdk-version
+          xcrun --sdk macosx --show-sdk-version
           [[ "$(swift --version)" == *"Swift version 6.4"* ]]
-          [[ "$(xcrun --show-sdk-version)" == "27.0" ]]
+          [[ "$(xcrun --sdk macosx --show-sdk-version)" == "27.0" ]]
 
       - name: Package CodexBar arm64 with release script
         shell: bash
