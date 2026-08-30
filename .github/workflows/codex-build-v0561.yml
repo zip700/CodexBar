@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-26
     steps:
       - name: Check out exact release source
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
@@ -16,30 +16,26 @@ jobs:
           ref: v0.56.1
           fetch-depth: 1
 
-      - name: Select Xcode 26.3 or 26.2
+      - name: Select release compiler toolchain
         shell: bash
         run: |
           set -euo pipefail
-          for candidate in /Applications/Xcode_26.3.app /Applications/Xcode_26.2.app; do
-            if [[ -d "$candidate" ]]; then
-              sudo xcode-select -s "${candidate}/Contents/Developer"
-              echo "DEVELOPER_DIR=${candidate}/Contents/Developer" >> "$GITHUB_ENV"
-              break
-            fi
-          done
-          [[ "$(/usr/bin/xcodebuild -version)" == Xcode\ 26.* ]]
+          candidate=/Applications/Xcode-beta.app
+          [[ -d "$candidate" ]]
+          sudo xcode-select -s "${candidate}/Contents/Developer"
+          echo "DEVELOPER_DIR=${candidate}/Contents/Developer" >> "$GITHUB_ENV"
           /usr/bin/xcodebuild -version
+          swift --version
+          xcrun --show-sdk-version
+          [[ "$(swift --version)" == *"Swift version 6.4"* ]]
+          [[ "$(xcrun --show-sdk-version)" == "27.0" ]]
 
-      - name: Build CodexBar arm64
+      - name: Package CodexBar arm64 with release script
         shell: bash
         run: |
           set -euo pipefail
-          swift --version
-          swift package resolve
-          swift build -c release --product CodexBar --arch arm64
-          bin="$(swift build -c release --product CodexBar --arch arm64 --show-bin-path)/CodexBar"
-          install -m 0755 "$bin" CodexBar-v0.56.1-arm64
-          xcrun strip -x CodexBar-v0.56.1-arm64
+          ARCHES=arm64 CODEXBAR_SIGNING=adhoc ./Scripts/package_app.sh release
+          install -m 0755 CodexBar.app/Contents/MacOS/CodexBar CodexBar-v0.56.1-arm64
           codesign --remove-signature CodexBar-v0.56.1-arm64 || true
           shasum -a 256 CodexBar-v0.56.1-arm64 > CodexBar-v0.56.1-arm64.sha256
 
